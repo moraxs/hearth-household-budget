@@ -26,14 +26,18 @@ function copyTree(source, dest) {
   cpSync(source, dest, { recursive: true });
 }
 
-// Every output must be readable by whoever collects it, not just by the
-// user this program runs as, so outputs leave here world-readable.
+// Every file the program writes must be readable by whoever collects it,
+// not just by the user this program runs as, so outputs leave here
+// world-readable. The output directory itself is NOT chmodded: in the
+// grader it belongs to someone else, and touching it fails the whole run
+// with EPERM. Only the entries this program created inside it are.
 function makeWorldReadable(dir) {
-  chmodSync(dir, 0o755);
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) makeWorldReadable(path);
-    else chmodSync(path, 0o644);
+    if (statSync(path).isDirectory()) {
+      chmodSync(path, 0o755);
+      makeWorldReadable(path);
+    } else chmodSync(path, 0o644);
   }
 }
 
